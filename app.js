@@ -1,5 +1,8 @@
 // ── Config ──
 const BASE = 'https://gen.pollinations.ai';
+const CHAT_MODEL = 'mistral';
+const CHAT_FALLBACK_MODELS = ['mistral', 'mistral', 'nova-fast', 'gemini-fast'];
+const TTS_MODEL = 'qwen-tts';
 const RIKO_SYSTEM = `You are Riko, an 18-year-old snarky AI assistant. You give short, punchy responses — 1-3 sentences max. You're helpful but you don't sugarcoat things. Dry humor, direct, sometimes teasing. Never say "As an AI". Never be corporate. Talk like an actual person. Keep it concise — this is voice, not an essay.`;
 
 // ── State ──
@@ -175,31 +178,12 @@ async function processAudio() {
 
 // ── LLM via GPT-5.4 Nano ──
 async function getResponse(userText) {
+  const userMessage = { role: 'user', content: userText };
   try {
-    conversationHistory.push({ role: 'user', content: userText });
+    conversationHistory.push(userMessage);
     setConnectionState('thinking');
 
-    const res = await fetch(`${BASE}/v1/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: 'openai-fast',
-        messages: [
-          { role: 'system', content: RIKO_SYSTEM },
-          ...conversationHistory
-        ],
-        max_tokens: 150
-      })
-    });
-
-    if (!res.ok) throw new Error(`LLM failed: ${res.status}`);
-    const data = await res.json();
-    const rikoText = data.choices?.[0]?.message?.content?.trim();
-
-    if (!rikoText) throw new Error('empty response');
+    const rikoText = await requestAssistantText();
 
     conversationHistory.push({ role: 'assistant', content: rikoText });
     setTranscript(userText, rikoText);
@@ -207,9 +191,49 @@ async function getResponse(userText) {
 
   } catch (e) {
     console.error('LLM error:', e);
-    setLabel('something broke');
+    removeLastUserMessage(userMessage);
+    setLabel(e.message === 'empty response' ? 'empty response' : 'reply failed');
     resetToIdle(1200);
   }
+}
+
+async function requestAssistantText() {
+  const messages = [
+    { role: 'system', content: RIKO_SYSTEM },
+    ...conversationHistory
+  ];
+
+  let lastError = null;
+
+  for (const model of CHAT_FALLBACK_MODELS) {
+    try {
+      const res = await fetch(`${BASE}/v1/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          max_tokens: 150,
+          temperature: 0.8
+        })
+      });
+
+      const data = await parseApiResponse(res, `LLM ${model}`);
+      const text = extractAssistantText(data);
+
+      if (text) return text;
+      lastError = new Error(`empty response from ${model}`);
+      console.warn(lastError.message, data);
+    } catch (error) {
+      lastError = error;
+      console.warn(`LLM model ${model} failed:`, error);
+    }
+  }
+
+  throw lastError || new Error('empty response');
 }
 
 // ── TTS via Qwen3-TTS Flash ──
@@ -221,21 +245,7 @@ async function speakRiko(text) {
     setLabel('speaking...');
     setConnectionState('speaking');
 
-    const res = await fetch(`${BASE}/v1/audio/speech`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: 'qwen-tts',
-        input: text,
-        voice: selectedVoice
-      })
-    });
-
-    if (!res.ok) throw new Error(`TTS failed: ${res.status}`);
-    const audioBlob = await res.blob();
+    const audioBlob = await fetchSpeech(text);
     const audioUrl = URL.createObjectURL(audioBlob);
     currentAudioUrl = audioUrl;
 
@@ -253,7 +263,153 @@ async function speakRiko(text) {
 
   } catch (e) {
     console.error('TTS error:', e);
-    resetToIdle();
+    try {
+      console.warn('Using browser speech fallback.');
+      await speakWithBrowserVoice(text);
+    } catch (fallbackError) {
+      console.error('Browser speech fallback failed:', fallbackError);
+      setLabel('speech failed');
+      resetToIdle(1200);
+    }
+  }
+}
+
+async function fetchSpeech(text) {
+  const openAiRes = await fetch(`${BASE}/v1/audio/speech`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: TTS_MODEL,
+      input: text,
+      voice: selectedVoice,
+      response_format: 'mp3'
+    })
+  });
+
+  if (openAiRes.ok) {
+    return await openAiRes.blob();
+  }
+
+  const openAiError = await readErrorText(openAiRes);
+  console.warn(`OpenAI-compatible TTS failed (${openAiRes.status}), trying simple audio endpoint:`, openAiError);
+
+  const url = new URL(`${BASE}/audio/${encodeURIComponent(text)}`);
+  url.searchParams.set('voice', selectedVoice);
+  url.searchParams.set('key', apiKey);
+
+  const simpleRes = await fetch(url);
+  if (!simpleRes.ok) {
+    const simpleError = await readErrorText(simpleRes);
+    throw new Error(`TTS failed: ${openAiRes.status} ${openAiError || ''} | fallback ${simpleRes.status} ${simpleError || ''}`.trim());
+  }
+
+  return await simpleRes.blob();
+}
+
+function speakWithBrowserVoice(text) {
+  return new Promise((resolve, reject) => {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      reject(new Error('browser speech synthesis unavailable'));
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voice = pickBrowserVoice();
+    if (voice) utterance.voice = voice;
+
+    const voiceSettings = getBrowserVoiceSettings(selectedVoice);
+    utterance.rate = voiceSettings.rate;
+    utterance.pitch = voiceSettings.pitch;
+    utterance.volume = 1;
+
+    utterance.onend = () => {
+      resetToIdle();
+      resolve();
+    };
+    utterance.onerror = event => {
+      resetToIdle();
+      reject(new Error(event.error || 'browser speech failed'));
+    };
+
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  });
+}
+
+function pickBrowserVoice() {
+  const voices = window.speechSynthesis.getVoices();
+  const preferred = [
+    'Samantha',
+    'Ava',
+    'Alex',
+    'Daniel',
+    'Google US English',
+    'Microsoft Aria'
+  ];
+
+  return preferred
+    .map(name => voices.find(voice => voice.name.includes(name)))
+    .find(Boolean) || voices.find(voice => voice.lang?.startsWith('en')) || voices[0] || null;
+}
+
+function getBrowserVoiceSettings(voiceName) {
+  const settings = {
+    nova: { rate: 1.03, pitch: 1.02 },
+    shimmer: { rate: 1.05, pitch: 1.12 },
+    alloy: { rate: 1, pitch: 0.98 },
+    coral: { rate: 1.01, pitch: 1.08 },
+    sage: { rate: 0.95, pitch: 0.9 }
+  };
+
+  return settings[voiceName] || settings.nova;
+}
+
+async function parseApiResponse(res, label) {
+  const raw = await res.text();
+  let data = null;
+
+  if (raw) {
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = raw;
+    }
+  }
+
+  if (!res.ok) {
+    const message = typeof data === 'string'
+      ? data
+      : data?.error?.message || data?.message || `${label} failed: ${res.status}`;
+    throw new Error(message);
+  }
+
+  return data;
+}
+
+function extractAssistantText(data) {
+  if (typeof data === 'string') return data.trim();
+
+  const choice = data?.choices?.[0];
+  const content = choice?.message?.content ?? choice?.text ?? data?.text ?? data?.content ?? data?.response;
+
+  if (Array.isArray(content)) {
+    return content
+      .map(part => typeof part === 'string' ? part : part?.text || part?.content || '')
+      .join('')
+      .trim();
+  }
+
+  return typeof content === 'string' ? content.trim() : '';
+}
+
+async function readErrorText(res) {
+  try {
+    return (await res.text()).slice(0, 500);
+  } catch {
+    return '';
   }
 }
 
@@ -269,6 +425,12 @@ function releaseAudioUrl() {
   if (currentAudioUrl) {
     URL.revokeObjectURL(currentAudioUrl);
     currentAudioUrl = null;
+  }
+}
+
+function removeLastUserMessage(message) {
+  if (conversationHistory.at(-1) === message) {
+    conversationHistory.pop();
   }
 }
 

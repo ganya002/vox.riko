@@ -483,159 +483,97 @@ button {
 }
 
 .orb {
-  width: clamp(190px, 31vw, 294px);
-  height: clamp(190px, 31vw, 294px);
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  background:
-    radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02) 34%, rgba(255, 255, 255, 0.035) 68%, rgba(255, 255, 255, 0.02)),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
-  color: var(--text);
+  width: clamp(180px, 24vw, 260px);
+  height: clamp(96px, 13vw, 138px);
+  border: 0;
+  border-radius: 28px;
+  background: transparent;
+  color: #fff;
   cursor: pointer;
   display: grid;
   place-items: center;
   position: relative;
-  overflow: hidden;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.13),
-    inset 0 -30px 80px rgba(0, 0, 0, 0.26),
-    0 34px 110px rgba(0, 0, 0, 0.42);
-  transition: border-color 420ms ease, box-shadow 420ms ease, background 420ms ease, transform 260ms var(--ease);
-}
-
-.orb::before,
-.orb::after {
-  content: "";
-  position: absolute;
-  inset: 13%;
-  border-radius: 50%;
-  pointer-events: none;
+  filter: drop-shadow(0 24px 54px rgba(255, 255, 255, 0.08));
+  transition: filter 240ms ease, opacity 240ms ease, transform 260ms var(--ease);
 }
 
 .orb::before {
-  background: conic-gradient(from 180deg, transparent, rgba(108, 217, 255, 0.28), transparent 33%, rgba(255, 73, 107, 0.22), transparent 70%);
-  filter: blur(16px);
-  opacity: 0.45;
-  animation: drift 8s linear infinite;
-}
-
-.orb::after {
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.04);
+  content: "";
+  position: absolute;
+  inset: 14% 2%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  filter: blur(28px);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 260ms ease, transform 260ms var(--ease);
 }
 
 .orb:hover {
-  transform: translateY(-3px);
-  border-color: rgba(255, 255, 255, 0.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.15),
-    inset 0 -30px 80px rgba(0, 0, 0, 0.24),
-    0 40px 124px rgba(0, 0, 0, 0.48);
+  transform: translateY(-2px);
+  filter: drop-shadow(0 30px 68px rgba(255, 255, 255, 0.13));
 }
 
-.orb-rings,
-.orb-inner,
-.orb-core {
-  position: absolute;
-  border-radius: 50%;
+.voice-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.5rem, 1.4vw, 0.82rem);
+  position: relative;
+  z-index: 1;
 }
 
-.orb-rings {
-  inset: 0;
+.voice-dots span {
+  width: clamp(30px, 4.4vw, 46px);
+  height: clamp(48px, 6.6vw, 70px);
+  border-radius: 999px;
+  background: #fff;
+  opacity: 0.98;
+  transform: scaleY(0.78);
+  transform-origin: center;
+  box-shadow: 0 0 28px rgba(255, 255, 255, 0.12);
+  transition: opacity 260ms ease, transform 320ms var(--ease), background 260ms ease;
 }
 
-.orb-rings span {
-  position: absolute;
-  inset: 17%;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  transform: scale(0.84);
-  opacity: 0;
+.voice-dots span:nth-child(2),
+.voice-dots span:nth-child(3) {
+  transform: scaleY(0.94);
 }
 
-.orb-rings span:nth-child(2) {
-  inset: 10%;
-  animation-delay: 520ms;
+.orb:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 8px;
 }
 
-.orb-rings span:nth-child(3) {
-  inset: 3%;
-  animation-delay: 1040ms;
+.orb.listening::before,
+.orb.speaking::before {
+  opacity: 1;
+  transform: scale(1.08);
 }
 
-.orb-inner {
-  width: 42%;
-  height: 42%;
-  background:
-    radial-gradient(circle at 42% 34%, rgba(255, 255, 255, 0.34), transparent 30%),
-    radial-gradient(circle, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 20px rgba(255, 255, 255, 0.06), 0 0 40px rgba(255, 255, 255, 0.07);
-  z-index: 2;
-  transition: transform 380ms var(--ease), background 360ms ease, border-color 360ms ease;
+.orb.listening .voice-dots span {
+  animation: voice-listen 980ms ease-in-out infinite;
 }
 
-.orb-core {
-  width: 8px;
-  height: 8px;
-  background: rgba(247, 248, 248, 0.88);
-  box-shadow: 0 0 24px rgba(255, 255, 255, 0.8);
-  z-index: 3;
+.orb.listening .voice-dots span:nth-child(2) { animation-delay: 90ms; }
+.orb.listening .voice-dots span:nth-child(3) { animation-delay: 180ms; }
+.orb.listening .voice-dots span:nth-child(4) { animation-delay: 270ms; }
+
+.orb.thinking .voice-dots span {
+  animation: voice-thinking 1s ease-in-out infinite;
 }
 
-.orb.listening {
-  border-color: rgba(255, 73, 107, 0.45);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.15),
-    inset 0 -30px 80px rgba(0, 0, 0, 0.22),
-    0 0 0 1px rgba(255, 73, 107, 0.08),
-    0 44px 140px rgba(255, 73, 107, 0.2);
-  animation: orb-breathe 1.55s ease-in-out infinite;
+.orb.thinking .voice-dots span:nth-child(2) { animation-delay: 120ms; }
+.orb.thinking .voice-dots span:nth-child(3) { animation-delay: 240ms; }
+.orb.thinking .voice-dots span:nth-child(4) { animation-delay: 360ms; }
+
+.orb.speaking .voice-dots span {
+  animation: voice-speaking 620ms ease-in-out infinite;
 }
 
-.orb.listening .orb-inner {
-  background:
-    radial-gradient(circle at 42% 34%, rgba(255, 255, 255, 0.35), transparent 30%),
-    radial-gradient(circle, rgba(255, 73, 107, 0.26), rgba(255, 73, 107, 0.045));
-  border-color: rgba(255, 73, 107, 0.36);
-  transform: scale(1.12);
-}
-
-.orb.listening .orb-rings span {
-  animation: ring-out 1.65s var(--ease) infinite;
-  border-color: rgba(255, 73, 107, 0.28);
-}
-
-.orb.thinking {
-  border-color: rgba(255, 211, 122, 0.34);
-}
-
-.orb.thinking::before {
-  opacity: 0.72;
-  animation-duration: 1.8s;
-}
-
-.orb.thinking .orb-inner {
-  border-color: rgba(255, 211, 122, 0.25);
-  transform: scale(0.92);
-}
-
-.orb.speaking {
-  border-color: rgba(108, 217, 255, 0.45);
-  animation: orb-speak 920ms ease-in-out infinite alternate;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.15),
-    inset 0 -30px 80px rgba(0, 0, 0, 0.22),
-    0 44px 140px rgba(108, 217, 255, 0.18);
-}
-
-.orb.speaking .orb-inner {
-  background:
-    radial-gradient(circle at 42% 34%, rgba(255, 255, 255, 0.32), transparent 30%),
-    radial-gradient(circle, rgba(108, 217, 255, 0.24), rgba(108, 217, 255, 0.045));
-  border-color: rgba(108, 217, 255, 0.32);
-  animation: inner-speak 760ms ease-in-out infinite alternate;
-}
+.orb.speaking .voice-dots span:nth-child(2) { animation-delay: 70ms; }
+.orb.speaking .voice-dots span:nth-child(3) { animation-delay: 140ms; }
+.orb.speaking .voice-dots span:nth-child(4) { animation-delay: 210ms; }
 
 .orb-label {
   min-height: 1.3rem;
@@ -732,37 +670,37 @@ button {
   transform: none;
 }
 
-@keyframes drift {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes ring-out {
-  0% {
-    opacity: 0;
-    transform: scale(0.75);
+@keyframes voice-listen {
+  0%, 100% {
+    opacity: 0.9;
+    transform: scaleY(0.72) translateY(0);
   }
-  18% {
+  50% {
     opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.22);
+    transform: scaleY(1.08) translateY(-2px);
   }
 }
 
-@keyframes orb-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.028); }
+@keyframes voice-thinking {
+  0%, 100% {
+    opacity: 0.38;
+    transform: scaleY(0.68);
+  }
+  45%, 55% {
+    opacity: 1;
+    transform: scaleY(0.92);
+  }
 }
 
-@keyframes orb-speak {
-  from { transform: scale(1); }
-  to { transform: scale(1.035); }
-}
-
-@keyframes inner-speak {
-  from { transform: scale(0.9); opacity: 0.75; }
-  to { transform: scale(1.18); opacity: 1; }
+@keyframes voice-speaking {
+  0%, 100% {
+    opacity: 0.86;
+    transform: scaleY(0.78);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleY(1.18);
+  }
 }
 
 @keyframes mic-pulse {
