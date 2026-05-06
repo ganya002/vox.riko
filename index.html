@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>riko voice</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <div class="ambient-line line-a"></div>
+    <div class="ambient-line line-b"></div>
+  </div>
+
+  <!-- Setup screen -->
+  <div id="setupScreen" class="screen active">
+    <main class="setup-shell" aria-labelledby="setupTitle">
+      <section class="setup-copy">
+        <div class="logo" id="setupTitle">riko<span>.</span></div>
+        <p>fast voice, sharp replies, quiet interface.</p>
+      </section>
+
+      <section class="setup-card" aria-label="session setup">
+        <div class="panel-header">
+          <div>
+            <p class="section-label">session</p>
+            <h2>voice setup</h2>
+          </div>
+          <div class="status-pill">
+            <span></span>
+            local
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="apiKeyInput">pollinations api key</label>
+          <div class="input-wrap">
+            <input type="password" id="apiKeyInput" placeholder="pk_••••••••••••••••" autocomplete="off" />
+            <button class="icon-btn" id="toggleKeyBtn" type="button" aria-label="show api key" onclick="toggleKeyVisibility()">
+              <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z"/>
+                <circle cx="12" cy="12" r="2.8"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="voiceSelect">voice</label>
+          <div class="select-wrap">
+            <select id="voiceSelect">
+              <option value="nova">nova</option>
+              <option value="shimmer">shimmer</option>
+              <option value="alloy">alloy</option>
+              <option value="coral">coral</option>
+              <option value="sage">sage</option>
+            </select>
+          </div>
+          <p class="field-meta" id="voiceMeta">balanced, clear, fast.</p>
+        </div>
+
+        <div class="voice-swatches" aria-hidden="true">
+          <span class="swatch active"></span>
+          <span class="swatch"></span>
+          <span class="swatch"></span>
+          <span class="swatch"></span>
+          <span class="swatch"></span>
+        </div>
+
+        <button class="start-btn" onclick="startSession()">
+          start talking
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M5 12h13"/>
+            <path d="m13 6 6 6-6 6"/>
+          </svg>
+        </button>
+        <p class="setup-note">stored locally in this browser.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Voice screen -->
+  <div id="voiceScreen" class="screen">
+    <main class="voice-ui" aria-label="riko voice assistant">
+
+      <div class="top-bar">
+        <div>
+          <div class="riko-name">riko<span>.</span></div>
+          <div class="connection-state" id="connectionState">ready</div>
+        </div>
+        <div class="top-actions">
+          <button class="ghost-btn" id="clearBtn" onclick="clearConversation()">clear</button>
+          <button class="end-btn" onclick="endSession()">end</button>
+        </div>
+      </div>
+
+      <div class="orb-wrapper">
+        <button class="orb" id="orb" type="button" onclick="toggleMic()" aria-label="toggle microphone">
+          <div class="orb-rings" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <div class="orb-inner"></div>
+          <div class="orb-core"></div>
+        </button>
+        <div class="orb-label" id="orbLabel">tap to speak</div>
+      </div>
+
+      <div class="transcript-box" id="transcriptBox">
+        <div class="transcript-empty">say something...</div>
+      </div>
+
+      <button class="mic-btn" id="micBtn" onclick="toggleMic()">
+        <svg id="micIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="23"/>
+          <line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+        <svg id="stopIcon" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+          <rect x="6" y="6" width="12" height="12" rx="2"/>
+        </svg>
+      </button>
+
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
